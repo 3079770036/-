@@ -1,0 +1,1551 @@
+ <html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生信息查询系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6A5ACD', // 蓝紫色主色调
+                        secondary: '#8A2BE2', // 次要色调
+                        accent: '#9370DB', // 强调色
+                        light: '#E6E6FA', // 浅色
+                        dark: '#483D8B',  // 深色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            /* 保持原有样式不变 */
+            .card-hover {
+                transition: all 0.2s ease;
+            }
+            .card-hover:hover {
+                background-color: rgba(255, 255, 255, 0.7);
+                transform: translateY(-1px);
+            }
+            .filter-active {
+                @apply bg-gradient-to-r from-primary to-secondary text-white;
+            }
+            .filter-inactive {
+                @apply hover:bg-light transition-colors;
+            }
+            .dropdown-shadow {
+                box-shadow: 0 10px 25px -5px rgba(106, 90, 205, 0.35);
+            }
+            .control-height {
+                height: 34px !important;
+            }
+            .btn-flat {
+                @apply px-3 rounded-md text-sm transition-all control-height flex items-center justify-center;
+                min-width: 60px;
+            }
+            .btn-outline {
+                @apply border border-primary/30;
+            }
+            .btn-glow {
+                position: relative;
+                overflow: hidden;
+            }
+            .btn-glow:after {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 300%;
+                height: 300%;
+                background: rgba(255, 255, 255, 0.3);
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0;
+                transition: all 0.5s ease;
+                border-radius: 50%;
+            }
+            .btn-glow:active:after {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+                transition: 0s;
+            }
+            .filter-container {
+                position: relative;
+                z-index: 9999;
+            }
+            .filter-panel {
+                position: fixed;
+                opacity: 0;
+                visibility: hidden;
+                transform: translateY(-5px);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                z-index: 99999;
+                min-width: 280px;
+                max-width: 380px;
+                background: rgba(230, 230, 250, 0.95) !important;
+                clip: auto !important;
+                overflow: visible !important;
+                box-sizing: border-box;
+            }
+            .filter-panel.active {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+            }
+            .bg-pattern {
+                background: linear-gradient(135deg, #F0F0FF 0%, #E6E6FA 100%);
+                position: relative;
+            }
+            /* 底部装饰 */
+            .bottom-decoration {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 250px;
+                background: linear-gradient(180deg, transparent 0%, rgba(106, 90, 205, 0.2) 50%, rgba(147, 112, 219, 0.35) 100%);
+                z-index: 1;
+                pointer-events: none;
+            }
+            .bottom-pattern {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 350px;
+                background-image: 
+                    radial-gradient(circle at 20px 20px, rgba(106, 90, 205, 0.3) 3px, transparent 0),
+                    radial-gradient(circle at 60px 40px, rgba(147, 112, 219, 0.3) 3px, transparent 0),
+                    radial-gradient(circle at 100px 80px, rgba(162, 155, 254, 0.25) 4px, transparent 0),
+                    radial-gradient(circle at 140px 60px, rgba(138, 43, 226, 0.2) 3px, transparent 0);
+                background-size: 180px 180px;
+                z-index: 2;
+                pointer-events: none;
+                animation: float 25s linear infinite;
+            }
+            .bottom-overlay {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 200px;
+                background-image: 
+                    linear-gradient(45deg, rgba(173, 216, 230, 0.2) 25%, transparent 25%),
+                    linear-gradient(-45deg, rgba(173, 216, 230, 0.2) 25%, transparent 25%),
+                    linear-gradient(45deg, transparent 75%, rgba(173, 216, 230, 0.2) 75%),
+                    linear-gradient(-45deg, transparent 75%, rgba(173, 216, 230, 0.2) 75%);
+                background-size: 50px 50px;
+                background-position: 0 0, 0 20px, 20px -20px, -20px 0px;
+                z-index: 3;
+                pointer-events: none;
+            }
+            @keyframes float {
+                0% { background-position: 0 0; }
+                100% { background-position: 180px 180px; }
+            }
+            .card-pattern {
+                background-color: transparent !important;
+                backdrop-filter: none !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .header-decoration {
+                position: relative;
+                background: none;
+            }
+            .btn-gradient {
+                background: linear-gradient(135deg, #6A5ACD 0%, #9370DB 100%);
+                border: none;
+            }
+            .btn-gradient:hover {
+                background: linear-gradient(135deg, #5D4FBB 0%, #8462C7 100%);
+                box-shadow: 0 4px 12px rgba(106, 90, 205, 0.3);
+            }
+            .content-area {
+                position: relative;
+                z-index: 5;
+                padding-bottom: 120px;
+            }
+            .search-container {
+                position: relative;
+                z-index: 1000;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            .search-input-group {
+                @apply relative flex-1 control-height;
+                display: flex;
+                align-items: center;
+            }
+            .search-input {
+                @apply flex-1 px-4 pl-10 pr-4 rounded-lg focus:ring-2 focus:ring-primary/40 focus:border-primary outline-none;
+                background-color: transparent !important;
+                border: 1px solid rgba(106, 90, 205, 0.2) !important;
+                height: 100% !important;
+                box-sizing: border-box !important;
+                min-width: 0 !important;
+            }
+            .search-icon {
+                @apply absolute left-3 text-primary/70 text-lg pointer-events-none;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+            .search-input::placeholder {
+                color: rgba(72, 61, 139, 0.6);
+            }
+            /* 结果项样式 */
+            .result-item {
+                padding: 0.4rem 0.6rem;
+                border-bottom: 1px solid rgba(106, 90, 205, 0.1);
+                background-color: transparent;
+                transition: all 0.2s ease;
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .result-item:last-child {
+                border-bottom: none;
+            }
+            .debug-info {
+                font-size: 0.7rem;
+                color: #666;
+                padding: 0.4rem;
+                background: rgba(255,255,255,0.7);
+                border-radius: 0.5rem;
+                margin-bottom: 0.4rem;
+                line-height: 1.2;
+            }
+            .search-loading {
+                opacity: 0.7;
+                pointer-events: none;
+            }
+            .search-loading:after {
+                content: '';
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(106, 90, 205, 0.3);
+                border-radius: 50%;
+                border-top-color: #6A5ACD;
+                animation: spin 0.6s linear infinite;
+            }
+            @keyframes spin {
+                to { transform: translateY(-50%) rotate(360deg); }
+            }
+            
+            /* 分页样式 */
+            .pagination-container {
+                margin-top: 1rem;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                padding: 0.5rem;
+            }
+            .pagination-btn {
+                @apply btn-flat px-3 py-1 text-sm;
+                min-width: 30px;
+            }
+            .pagination-btn.active {
+                @apply bg-primary text-white;
+            }
+            .pagination-btn:disabled {
+                @apply opacity-50 cursor-not-allowed;
+            }
+            .page-info {
+                color: #6A5ACD;
+                font-size: 0.85rem;
+                margin: 0 0.5rem;
+            }
+            
+            /* 结果容器 */
+            .results-container {
+                max-height: calc(100vh - 300px);
+                overflow-y: auto;
+                margin-bottom: 1rem;
+            }
+
+            /* 详情弹窗样式 */
+            .modal-backdrop {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 999999;
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.3s ease, visibility 0.3s ease;
+            }
+            .modal-backdrop.active {
+                opacity: 1;
+                visibility: visible;
+            }
+            .modal-content {
+                background-color: white;
+                border-radius: 0.75rem;
+                width: 90%;
+                max-width: 600px;
+                max-height: 80vh;
+                overflow-y: auto;
+                transform: translateY(-20px);
+                transition: transform 0.3s ease;
+            }
+            .modal-backdrop.active .modal-content {
+                transform: translateY(0);
+            }
+            .modal-header {
+                padding: 1rem 1.5rem;
+                border-bottom: 1px solid #eee;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .modal-body {
+                padding: 1.5rem;
+            }
+            .modal-footer {
+                padding: 1rem 1.5rem;
+                border-top: 1px solid #eee;
+                text-align: right;
+            }
+            .detail-row {
+                margin-bottom: 1rem;
+                padding-bottom: 0.75rem;
+                border-bottom: 1px solid #f0f0f0;
+            }
+            .detail-label {
+                font-weight: 500;
+                color: #483D8B;
+                display: inline-block;
+                width: 100px;
+            }
+            
+            /* 横屏提示样式 */
+            .orientation-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(72, 61, 139, 0.95);
+                z-index: 9999999;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                color: white;
+                font-size: 1.2rem;
+                text-align: center;
+                padding: 2rem;
+                display: none;
+            }
+            
+            .orientation-icon {
+                font-size: 5rem;
+                margin-bottom: 1.5rem;
+                animation: rotatePhone 2s ease-in-out infinite;
+            }
+            
+            @keyframes rotatePhone {
+                0%, 100% { transform: rotate(0deg); }
+                50% { transform: rotate(90deg); }
+            }
+            
+            /* 强制横屏样式 */
+            @media screen and (max-width: 767px) and (orientation: portrait) {
+                html {
+                    transform: rotate(90deg);
+                    transform-origin: 50% 50%;
+                    width: 100vh;
+                    height: 100vw;
+                    overflow-x: hidden;
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                }
+                
+                body {
+                    overflow-x: hidden;
+                }
+            }
+            
+            @media screen and (max-width: 767px) {
+                /* 移动端横屏适配调整 */
+                .container {
+                    padding: 0.5rem;
+                }
+                
+                .search-input-group {
+                    min-width: 100px;
+                }
+                
+                .results-container {
+                    max-height: calc(100vh - 250px);
+                }
+            }
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen font-sans text-gray-800">
+    <!-- 横屏提示层 -->
+    <div class="orientation-overlay" id="orientationOverlay">
+        <div class="orientation-icon">
+            <i class="fa fa-mobile"></i>
+        </div>
+        <h2>请横屏使用本系统</h2>
+        <p class="mt-2 text-sm opacity-80">为获得最佳体验，请将手机横过来使用</p>
+    </div>
+    
+    <!-- 底部背景装饰 -->
+    <div class="bottom-decoration"></div>
+    <div class="bottom-pattern"></div>
+    <div class="bottom-overlay"></div>
+    
+    <div class="container mx-auto px-4 py-4 max-w-6xl relative z-10">
+        <!-- 顶部标题区域 -->
+        <header class="mb-4">
+            <div class="header-decoration p-4 card-pattern relative">
+                <div class="relative z-10">
+                    <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark mb-1">学生信息查询系统</h1>
+                    <p class="text-gray-600 max-w-2xl text-sm">高效检索和管理学生信息，支持多条件筛选与快速查询</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- 搜索和筛选工具栏 -->
+        <div class="mb-2 relative overflow-hidden card-pattern search-container p-2">
+            <div class="flex flex-col md:flex-row gap-2 relative z-10 items-center">
+                <!-- 搜索框模块 -->
+                <div class="search-input-group w-full md:flex-1">
+                    <i class="fa fa-search search-icon"></i>
+                    <input type="text" id="searchInput" placeholder="输入姓名或考号搜索..." class="search-input">
+                </div>
+
+                <!-- 筛选按钮 -->
+                <div class="filter-container w-full md:w-auto">
+                    <button id="filterBtn" class="btn-flat btn-outline gap-1 px-3 w-full md:w-auto rounded-lg text-gray-700 hover:bg-light transition-colors btn-glow bg-white/20 whitespace-nowrap">
+                        <i class="fa fa-filter text-primary/80"></i>
+                        <span id="filterText">筛选</span>
+                        <i class="fa fa-chevron-down text-xs text-primary/80 transition-transform duration-200" id="filterArrow"></i>
+                    </button>
+
+                    <!-- 筛选下拉面板 -->
+                    <div id="filterPanel" class="filter-panel rounded-lg dropdown-shadow overflow-hidden">
+                        <div class="flex">
+                            <!-- 年级列 -->
+                            <div class="w-1/3">
+                                <p class="px-3 py-2 text-xs font-medium text-primary/80 bg-primary/15">年级</p>
+                                <div>
+                                    <button class="grade-btn w-full text-left px-3 py-2 text-sm filter-active" data-grade="all">
+                                        全部年级
+                                    </button>
+                                    <button class="grade-btn w-full text-left px-3 py-2 text-sm filter-inactive" data-grade="1">
+                                        初一
+                                    </button>
+                                    <button class="grade-btn w-full text-left px-3 py-2 text-sm filter-inactive" data-grade="2">
+                                        初二
+                                    </button>
+                                    <button class="grade-btn w-full text-left px-3 py-2 text-sm filter-inactive" data-grade="3">
+                                        初三
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 班级列 -->
+                            <div class="w-2/3 max-h-[250px] overflow-y-auto">
+                                <p class="px-3 py-2 text-xs font-medium text-primary/80 bg-primary/15">班级</p>
+                                <div id="classButtons">
+                                    <!-- 班级按钮将动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 查询按钮 -->
+                <button id="queryBtn" class="btn-flat btn-gradient text-white hover:opacity-95 gap-1 transition-transform hover:scale-105 btn-glow px-4 whitespace-nowrap">
+                    <i class="fa fa-search"></i>
+                    <span>查询</span>
+                </button>
+
+                <!-- 重置按钮 -->
+                <button id="resetBtn" class="btn-flat btn-outline text-gray-700 hover:bg-light gap-1 transition-all hover:border-primary/40 btn-glow bg-white/20 px-4 whitespace-nowrap">
+                    <i class="fa fa-refresh text-primary/80"></i>
+                    <span>重置</span>
+                </button>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="mt-1 flex flex-wrap justify-between items-center gap-2 relative z-10">
+                <div class="text-xs text-gray-600">
+                    <span id="statusInfo">加载中...</span>
+                </div>
+                <div id="resultStats" class="text-xs font-medium text-primary">
+                    找到 <span id="matchCount">0</span> 条结果 (共 <span id="totalCount">0</span> 名学生)
+                </div>
+            </div>
+        </div>
+
+        <!-- 调试信息区域 -->
+        <div id="debugContainer" class="hidden debug-info mt-0 mb-2">
+            <div id="debugFilters" class="text-xs"></div>
+            <div class="mt-0.5"><strong>数据统计:</strong> 总学生数: <span id="debugTotalCount">0</span></div>
+            <div class="mt-0.5"><strong>性能信息:</strong> 筛选耗时 <span id="searchTime">0</span>ms | 渲染耗时 <span id="renderTime">0</span>ms</div>
+            <div class="mt-0.5"><strong>分页信息:</strong> 共 <span id="totalPages">0</span> 页 | 当前第 <span id="currentPageNum">0</span> 页</div>
+        </div>
+
+        <!-- 状态区域和结果区域 -->
+        <div class="content-area space-y-2 mt-0">
+            <!-- 状态区域 -->
+            <div class="mb-2 mt-0">
+                <!-- 加载状态 -->
+                <div id="loadingState" class="p-4 text-center card-pattern">
+                    <div class="inline-block animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-primary mb-1"></div>
+                    <p class="text-gray-600 text-sm">正在加载班级数据</p>
+                    <p id="loadingProgress" class="text-primary/80 text-xs mt-0.5">已加载 0/18 个班级</p>
+                </div>
+
+                <!-- 错误信息 -->
+                <div id="errorContainer" class="hidden p-2 card-pattern">
+                    <h3 class="font-medium text-pink-800 flex items-center text-sm">
+                        <i class="fa fa-exclamation-circle mr-2"></i>数据加载提示
+                    </h3>
+                    <ul id="errorList" class="mt-1 text-xs text-pink-700 list-disc pl-5 space-y-0.5 max-h-40 overflow-y-auto"></ul>
+                </div>
+
+                <!-- 空结果状态 -->
+                <div id="emptyState" class="hidden p-4 text-center card-pattern">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light mb-2">
+                        <i class="fa fa-search text-lg text-primary/80"></i>
+                    </div>
+                    <h3 class="text-sm font-medium text-gray-800 mb-0.5">未找到匹配信息</h3>
+                    <p class="text-gray-600 max-w-md mx-auto text-xs">没有找到符合当前搜索条件和筛选条件的学生信息，请尝试调整搜索词或筛选条件。</p>
+                    <div id="emptyDebugInfo" class="mt-2 text-xs text-gray-500 hidden">
+                        筛选条件: <span id="emptyFilterText"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结果展示区域 -->
+            <div id="results" class="hidden">
+                <!-- 结果列表 -->
+                <div class="results-container" id="resultsList">
+                    <!-- 结果项将动态生成 -->
+                </div>
+                
+                <!-- 分页控件 -->
+                <div class="pagination-container" id="paginationContainer">
+                    <button id="firstPageBtn" class="pagination-btn btn-outline" disabled="">
+                        <i class="fa fa-angle-double-left"></i>
+                    </button>
+                    <button id="prevPageBtn" class="pagination-btn btn-outline" disabled="">
+                        <i class="fa fa-angle-left"></i> 上一页
+                    </button>
+                    <span class="page-info" id="pageInfo">第 1 页 / 共 0 页</span>
+                    <button id="nextPageBtn" class="pagination-btn btn-outline" disabled="">
+                        下一页 <i class="fa fa-angle-right"></i>
+                    </button>
+                    <button id="lastPageBtn" class="pagination-btn btn-outline" disabled="">
+                        <i class="fa fa-angle-double-right"></i>
+                    </button>
+                    
+                    <!-- 页码快速跳转 -->
+                    <div class="flex items-center gap-1 ml-2">
+                        <span class="text-sm text-gray-600">跳至:</span>
+                        <input type="number" id="pageJumpInput" min="1" value="1" class="w-14 h-8 text-sm border border-gray-300 rounded px-2">
+                        <button id="pageJumpBtn" class="pagination-btn btn-outline">
+                            确定
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div id="detailModal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="text-xl font-semibold text-dark" id="modalTitle">学生详细信息</h3>
+                <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 详细信息将在这里动态填充 -->
+            </div>
+            <div class="modal-footer">
+                <button id="closeModalBtn" class="btn-flat btn-gradient text-white">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 等待DOM完全加载后再执行
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        // 应用初始化函数
+        function initializeApp() {
+            // 首先获取DOM元素
+            const orientationOverlay = document.getElementById('orientationOverlay');
+            
+            // 然后定义处理函数
+            function handleOrientation() {
+                const isMobile = window.innerWidth < 768;
+                const isPortrait = window.innerHeight > window.innerWidth;
+                
+                if (orientationOverlay && isMobile && isPortrait) {
+                    // 在移动设备且竖屏状态下显示提示
+                    orientationOverlay.style.display = 'flex';
+                } else if (orientationOverlay) {
+                    // 横屏或桌面设备隐藏提示
+                    orientationOverlay.style.display = 'none';
+                }
+            }
+            
+            // 绑定事件监听器
+            window.addEventListener('orientationchange', handleOrientation);
+            window.addEventListener('resize', handleOrientation);
+            
+            // 最后调用处理函数
+            handleOrientation();
+            
+            // 存储所有学生数据
+            let allStudents = [];
+            // 已加载的班级数量
+            let loadedClasses = 0;
+            // 总班级数量
+            const totalClasses = 18;
+            // 存储加载错误信息
+            const loadErrors = [];
+            // 当前筛选条件
+            let currentFilters = {
+                grade: 'all',
+                class: 'all'
+            };
+            // 搜索节流计时器
+            let searchThrottleTimer = null;
+            // 防止重复提交标志
+            let isSearching = false;
+            // 筛选结果缓存
+            let filterCache = new Map();
+            // 当前显示的结果
+            let currentResults = [];
+            // 分页配置
+            const paginationConfig = {
+                pageSize: 25,      // 每页显示25条记录
+                currentPage: 1,    // 当前页码
+                totalPages: 0,     // 总页数
+                totalItems: 0      // 总记录数
+            };
+
+            // 获取其他DOM元素
+            const searchInput = document.getElementById('searchInput');
+            const resultsContainer = document.getElementById('results');
+            const resultsList = document.getElementById('resultsList');
+            const statusInfo = document.getElementById('statusInfo');
+            const loadingState = document.getElementById('loadingState');
+            const loadingProgress = document.getElementById('loadingProgress');
+            const emptyState = document.getElementById('emptyState');
+            const emptyFilterText = document.getElementById('emptyFilterText');
+            const errorContainer = document.getElementById('errorContainer');
+            const errorList = document.getElementById('errorList');
+            const resultStats = document.getElementById('resultStats');
+            const matchCountEl = document.getElementById('matchCount');
+            const totalCountEl = document.getElementById('totalCount');
+            const filterBtn = document.getElementById('filterBtn');
+            const filterPanel = document.getElementById('filterPanel');
+            const filterText = document.getElementById('filterText');
+            const filterArrow = document.getElementById('filterArrow');
+            const gradeBtns = document.querySelectorAll('.grade-btn');
+            const classButtons = document.getElementById('classButtons');
+            const queryBtn = document.getElementById('queryBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const debugContainer = document.getElementById('debugContainer');
+            const debugFilters = document.getElementById('debugFilters');
+            const debugTotalCount = document.getElementById('debugTotalCount');
+            const emptyDebugInfo = document.getElementById('emptyDebugInfo');
+            const searchTimeEl = document.getElementById('searchTime');
+            const renderTimeEl = document.getElementById('renderTime');
+            
+            // 分页控件元素
+            const paginationContainer = document.getElementById('paginationContainer');
+            const firstPageBtn = document.getElementById('firstPageBtn');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            const lastPageBtn = document.getElementById('lastPageBtn');
+            const pageInfo = document.getElementById('pageInfo');
+            const pageJumpInput = document.getElementById('pageJumpInput');
+            const pageJumpBtn = document.getElementById('pageJumpBtn');
+            const totalPagesEl = document.getElementById('totalPages');
+            const currentPageNumEl = document.getElementById('currentPageNum');
+            
+            // 详情弹窗元素
+            const detailModal = document.getElementById('detailModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            const closeModal = document.getElementById('closeModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+
+            // 搜索模块
+            const searchModule = {
+                init() {
+                    this.setupEventListeners();
+                },
+                
+                setupEventListeners() {
+                    // 搜索框输入事件
+                    searchInput.addEventListener('input', (e) => this.handleInput(e));
+                    
+                    // 回车键触发搜索
+                    searchInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.triggerSearch();
+                        }
+                    });
+                },
+                
+                handleInput(e) {
+                    this.debounceSearch();
+                },
+                
+                debounceSearch() {
+                    if (searchThrottleTimer) {
+                        clearTimeout(searchThrottleTimer);
+                    }
+                    
+                    searchThrottleTimer = setTimeout(() => {
+                        this.triggerSearch();
+                    }, 300);
+                },
+                
+                triggerSearch() {
+                    // 搜索时重置到第一页
+                    paginationConfig.currentPage = 1;
+                    applyFilters();
+                },
+                
+                getQuery() {
+                    return searchInput ? searchInput.value.trim().toLowerCase() : '';
+                },
+                
+                setLoading(isLoading) {
+                    if (isLoading) {
+                        searchInput.classList.add('search-loading');
+                    } else {
+                        searchInput.classList.remove('search-loading');
+                    }
+                }
+            };
+
+            // 创建学生信息条目
+            function createStudentItem(student) {
+                const item = document.createElement('div');
+                item.className = 'result-item card-hover flex items-center justify-between';
+                item.innerHTML = `
+                    <div class="flex-1 min-w-0 flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-medium text-dark truncate text-sm">${student.name}</h3>
+                            <span class="px-1.5 py-0.25 rounded-full text-xs font-medium ${
+                                student.gender === '男' ? 'bg-blue-50 text-blue-700' : 
+                                'bg-pink-50 text-pink-700'
+                            }">
+                                ${student.gender}
+                            </span>
+                        </div>
+                        <div class="text-xs text-gray-600 mt-1">
+                            初一${student.junior1Class}班 | 初二${student.junior2Class}班 | 初三${student.junior3Class}班
+                        </div>
+                    </div>
+                    <button class="view-detail-btn btn-flat btn-outline text-primary hover:bg-light px-2 py-0.5 h-6 text-xs ml-1" 
+                            data-id="${student.examId}">
+                        <i class="fa fa-info-circle mr-0.5"></i>详情
+                    </button>
+                `;
+                
+                // 绑定详情按钮事件
+                const detailBtn = item.querySelector('.view-detail-btn');
+                detailBtn.addEventListener('click', () => showStudentDetail(student));
+                
+                return item;
+            }
+
+            // 显示学生详细信息
+            function showStudentDetail(student) {
+                if (!detailModal || !modalTitle || !modalBody) return;
+                
+                // 设置弹窗标题
+                modalTitle.textContent = `${student.name} 的详细信息`;
+                
+                // 填充详细信息
+                modalBody.innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">姓名:</span>
+                        <span>${student.name}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">性别:</span>
+                        <span>${student.gender}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">初一班级:</span>
+                        <span>${student.junior1Class}班</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">初二班级:</span>
+                        <span>${student.junior2Class}班</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">初三班级:</span>
+                        <span>${student.junior3Class}班</span>
+                    </div>
+                `;
+                
+                // 显示弹窗
+                detailModal.classList.add('active');
+                // 阻止背景滚动
+                document.body.style.overflow = 'hidden';
+            }
+
+            // 关闭详情弹窗
+            function closeDetailModal() {
+                if (detailModal) {
+                    detailModal.classList.remove('active');
+                    // 恢复背景滚动
+                    document.body.style.overflow = '';
+                }
+            }
+
+            // 显示调试信息
+            function showDebugInfo() {
+                if (!debugContainer || !debugFilters || !debugTotalCount) return;
+                
+                // 显示当前筛选条件
+                const gradeMap = {
+                    'all': '全部年级',
+                    '1': '初一',
+                    '2': '初二',
+                    '3': '初三'
+                };
+                const classText = currentFilters.class === 'all' ? '全部班级' : `${currentFilters.class}班`;
+                debugFilters.textContent = `年级: ${gradeMap[currentFilters.grade]}, 班级: ${classText}, 搜索词: "${searchModule.getQuery()}"`;
+                
+                // 显示总学生数
+                debugTotalCount.textContent = allStudents.length;
+                
+                // 更新分页调试信息
+                if (totalPagesEl) totalPagesEl.textContent = paginationConfig.totalPages;
+                if (currentPageNumEl) currentPageNumEl.textContent = paginationConfig.currentPage;
+                
+                debugContainer.classList.remove('hidden');
+                emptyDebugInfo.classList.remove('hidden');
+                emptyFilterText.textContent = `年级: ${gradeMap[currentFilters.grade]}, 班级: ${classText}, 搜索词: "${searchModule.getQuery()}"`;
+            }
+
+            // 更新筛选按钮文本
+            function updateFilterButtonText() {
+                if (!filterText) return;
+                
+                let text = '筛选';
+                
+                if (currentFilters.grade !== 'all' || currentFilters.class !== 'all') {
+                    const parts = [];
+                    
+                    if (currentFilters.grade !== 'all') {
+                        const gradeMap = {
+                            '1': '初一',
+                            '2': '初二',
+                            '3': '初三'
+                        };
+                        parts.push(gradeMap[currentFilters.grade] || `${currentFilters.grade}年级`);
+                    }
+                    
+                    if (currentFilters.class !== 'all') {
+                        parts.push(`${currentFilters.class}班`);
+                    }
+                    
+                    text = parts.join(' - ');
+                }
+                
+                filterText.textContent = text;
+            }
+
+            // 生成班级按钮
+            function generateClassButtons() {
+                if (!classButtons) return;
+                
+                classButtons.innerHTML = '';
+                
+                // 添加"全部班级"按钮
+                const allClassBtn = document.createElement('button');
+                allClassBtn.className = 'class-btn w-full text-left px-3 py-2 text-sm filter-active';
+                allClassBtn.dataset.class = 'all';
+                allClassBtn.textContent = '全部班级';
+                allClassBtn.addEventListener('click', handleClassFilter);
+                classButtons.appendChild(allClassBtn);
+                
+                // 添加1-18班按钮
+                for (let i = 1; i <= 18; i++) {
+                    const classBtn = document.createElement('button');
+                    classBtn.className = 'class-btn w-full text-left px-3 py-2 text-sm filter-inactive';
+                    classBtn.dataset.class = i;
+                    classBtn.textContent = `${i}班`;
+                    classBtn.addEventListener('click', handleClassFilter);
+                    classButtons.appendChild(classBtn);
+                }
+            }
+
+            // 模拟数据加载
+            function loadMockData() {
+                // 生成模拟学生数据
+                for (let classNum = 1; classNum <= 18; classNum++) {
+                    const students = [];
+                    const studentCount = Math.floor(Math.random() * 20) + 40; // 每个班40-60人
+                    
+                    for (let i = 0; i < studentCount; i++) {
+                        const id = classNum * 1000 + i;
+                        // 随机生成中文姓名
+                        const familyNames = ['张', '王', '李', '赵', '刘', '陈', '杨', '黄', '周', '吴'];
+                        const givenNames = ['伟', '芳', '娜', '秀英', '敏', '静', '强', '磊', '军', '洋', '勇', '艳'];
+                        const name = familyNames[Math.floor(Math.random() * familyNames.length)] + 
+                                     givenNames[Math.floor(Math.random() * givenNames.length)];
+                        
+                        students.push({
+                            name: name,
+                            gender: Math.random() > 0.5 ? '男' : '女',
+                            examId: id,
+                            class: classNum,
+                            previousClass: Math.floor(Math.random() * 18) + 1,
+                            junior3Class: Math.floor(Math.random() * 18) + 1,
+                            address: `测试地址${id}`,
+                            admissionDate: `202${Math.floor(Math.random() * 3) + 1}-09-01`,
+                            phone: `138${Math.floor(Math.random() * 10000000)}`
+                        });
+                    }
+                    
+                    window[`class_${classNum}Students`] = students;
+                }
+            }
+
+            // 加载班级数据
+            function loadClassData(classNumber) {
+                return new Promise((resolve) => {
+                    // 为测试目的，先加载模拟数据
+                    loadMockData();
+                    
+                    // 创建script标签加载外部数据
+                    const script = document.createElement('script');
+                    script.src = `class_${classNumber}.js`;
+                    script.type = 'text/javascript';
+                    
+                    // 设置超时时间为5秒
+                    const timeoutId = setTimeout(() => {
+                        script.onerror(); // 触发错误处理
+                    }, 5000);
+                    
+                    script.onload = () => {
+                        clearTimeout(timeoutId); // 清除超时
+                        loadedClasses++;
+                        updateLoadingProgress();
+                        
+                        try {
+                            // 匹配指定的数据格式
+                            const className = `class_${classNumber}Students`;
+                            if (window[className] && Array.isArray(window[className])) {
+                                // 验证数组中的对象是否符合指定格式
+                                const validStudents = window[className].filter(student => {
+                                    // 检查必要字段是否存在
+                                    const hasRequiredFields = student && 
+                                                          typeof student.name === 'string' &&
+                                                          typeof student.gender === 'string' &&
+                                                          typeof student.class === 'number' &&
+                                                          typeof student.previousClass === 'number' &&
+                                                          (typeof student.examId === 'number' || student.examId === null) &&
+                                                          typeof student.junior3Class === 'number';
+                                    
+                                    if (!hasRequiredFields) {
+                                        console.warn(`班级 ${classNumber} 中存在格式不正确的学生数据:`, student);
+                                    }
+                                    return hasRequiredFields;
+                                });
+                                
+                                // 预处理学生数据
+                                const processedStudents = validStudents.map(student => ({
+                                    ...student,
+                                    junior1Class: student.previousClass, // 初一班级
+                                    junior2Class: student.class, // 初二班级
+                                    junior3Class: student.junior3Class, // 初三班级
+                                    admissionDate: student.admissionDate || `20${20 - student.junior2Class}-09`,
+                                    phone: student.phone || null,
+                                    // 预先生成搜索用的文本
+                                    searchText: `${student.name.toLowerCase()} ${student.examId || ''}`,
+                                    // 添加分级索引
+                                    grade1: student.previousClass,
+                                    grade2: student.class,
+                                    grade3: student.junior3Class
+                                }));
+                                
+                                allStudents = allStudents.concat(processedStudents);
+                                resolve({ 
+                                    success: true, 
+                                    count: validStudents.length 
+                                });
+                            } else {
+                                const errorMsg = `班级 ${classNumber} 数据格式不正确，预期找到数组变量 "${className}"`;
+                                loadErrors.push(errorMsg);
+                                resolve({ success: false, error: errorMsg });
+                            }
+                        } catch (error) {
+                            const errorMsg = `班级 ${classNumber} 数据处理错误: ${error.message}`;
+                            loadErrors.push(errorMsg);
+                            resolve({ success: false, error: errorMsg });
+                        }
+                    };
+                    
+                    script.onerror = () => {
+                        clearTimeout(timeoutId); // 清除超时
+                        loadedClasses++;
+                        updateLoadingProgress();
+                        
+                        const errorMsg = `班级 ${classNumber} 数据加载失败，请检查文件"class_${classNumber}.js"是否存在`;
+                        loadErrors.push(errorMsg);
+                        resolve({ success: false, error: errorMsg });
+                    };
+                    
+                    document.body.appendChild(script);
+                });
+            }
+
+            // 更新加载进度显示
+            function updateLoadingProgress() {
+                if (loadingProgress) {
+                    loadingProgress.textContent = `已加载 ${loadedClasses}/${totalClasses} 个班级`;
+                }
+            }
+
+            // 加载所有班级数据
+            async function loadAllClasses() {
+                try {
+                    // 生成班级按钮
+                    generateClassButtons();
+                    
+                    // 并行加载班级数据
+                    const classPromises = [];
+                    for (let i = 1; i <= totalClasses; i++) {
+                        classPromises.push(loadClassData(i));
+                    }
+                    await Promise.all(classPromises);
+                    
+                    // 隐藏加载状态
+                    if (loadingState) {
+                        loadingState.classList.add('hidden');
+                    }
+                    
+                    // 显示错误信息（如果有）
+                    if (loadErrors.length > 0) {
+                        if (errorContainer) errorContainer.classList.remove('hidden');
+                        if (errorList) {
+                            errorList.innerHTML = loadErrors.map(err => `<li>${err}</li>`).join('');
+                        }
+                    }
+                    
+                    // 更新统计信息
+                    if (statusInfo) statusInfo.textContent = '';
+                    if (totalCountEl) totalCountEl.textContent = allStudents.length;
+                    if (resultStats) resultStats.classList.remove('hidden');
+                    
+                    // 显示初始状态
+                    if (emptyState) emptyState.classList.remove('hidden');
+                    
+                    // 显示调试信息
+                    showDebugInfo();
+                    
+                    console.log(`数据加载完成: 共加载 ${allStudents.length} 名学生，${loadErrors.length} 个错误`);
+                } catch (error) {
+                    console.error('加载数据时发生错误:', error);
+                    if (statusInfo) {
+                        statusInfo.textContent = `加载失败: ${error.message}`;
+                    }
+                }
+            }
+
+            // 切换筛选面板显示/隐藏
+            function toggleFilterPanel() {
+                if (!filterPanel || !filterArrow || !filterBtn) return;
+                
+                const isActive = filterPanel.classList.contains('active');
+                
+                if (isActive) {
+                    filterPanel.classList.remove('active');
+                    filterArrow.style.transform = 'rotate(0)';
+                } else {
+                    const rect = filterBtn.getBoundingClientRect();
+                    filterPanel.style.left = `${rect.left}px`;
+                    filterPanel.style.top = `${rect.bottom}px`;
+                    filterPanel.style.width = `${rect.width}px`;
+                    
+                    filterPanel.classList.add('active');
+                    filterArrow.style.transform = 'rotate(180deg)';
+                }
+            }
+
+            // 点击页面其他区域关闭筛选面板
+            document.addEventListener('click', (e) => {
+                if (!filterBtn || !filterPanel || !filterArrow) return;
+                
+                if (!filterBtn.contains(e.target) && !filterPanel.contains(e.target) && 
+                    filterPanel.classList.contains('active')) {
+                    filterPanel.classList.remove('active');
+                    filterArrow.style.transform = 'rotate(0)';
+                }
+            });
+
+            // 处理年级筛选
+            function handleGradeFilter(e) {
+                const selectedGrade = e.target.dataset.grade;
+                if (!selectedGrade) return;
+                
+                // 更新按钮样式
+                gradeBtns.forEach(btn => {
+                    btn.classList.remove('filter-active', 'filter-inactive');
+                    btn.classList.add(btn.dataset.grade === selectedGrade ? 'filter-active' : 'filter-inactive');
+                });
+                
+                // 更新筛选条件
+                currentFilters.grade = selectedGrade;
+                
+                // 重置班级筛选为"全部班级"
+                if (currentFilters.class !== 'all' && classButtons) {
+                    currentFilters.class = 'all';
+                    document.querySelectorAll('.class-btn').forEach(btn => {
+                        btn.classList.remove('filter-active', 'filter-inactive');
+                        btn.classList.add(btn.dataset.class === 'all' ? 'filter-active' : 'filter-inactive');
+                    });
+                }
+                
+                // 更新筛选按钮文本
+                updateFilterButtonText();
+                
+                // 筛选时重置到第一页
+                paginationConfig.currentPage = 1;
+                
+                // 触发搜索
+                searchModule.triggerSearch();
+            }
+
+            // 处理班级筛选
+            function handleClassFilter(e) {
+                const selectedClass = e.target.dataset.class;
+                if (!selectedClass) return;
+                
+                // 更新按钮样式
+                document.querySelectorAll('.class-btn').forEach(btn => {
+                    btn.classList.remove('filter-active', 'filter-inactive');
+                    btn.classList.add(btn.dataset.class === selectedClass ? 'filter-active' : 'filter-inactive');
+                });
+                
+                // 更新筛选条件
+                currentFilters.class = selectedClass;
+                
+                // 更新筛选按钮文本
+                updateFilterButtonText();
+                
+                // 筛选后关闭面板
+                if (filterPanel && filterArrow) {
+                    filterPanel.classList.remove('active');
+                    filterArrow.style.transform = 'rotate(0)';
+                }
+                
+                // 筛选时重置到第一页
+                paginationConfig.currentPage = 1;
+                
+                // 触发搜索
+                searchModule.triggerSearch();
+            }
+
+            // 计算分页信息
+            function calculatePagination() {
+                paginationConfig.totalItems = currentResults.length;
+                paginationConfig.totalPages = Math.max(1, Math.ceil(paginationConfig.totalItems / paginationConfig.pageSize));
+                
+                // 确保当前页在有效范围内
+                if (paginationConfig.currentPage > paginationConfig.totalPages) {
+                    paginationConfig.currentPage = paginationConfig.totalPages;
+                }
+                if (paginationConfig.currentPage < 1) {
+                    paginationConfig.currentPage = 1;
+                }
+                
+                // 更新分页控件状态
+                updatePaginationControls();
+            }
+
+            // 更新分页控件状态
+            function updatePaginationControls() {
+                if (!firstPageBtn || !prevPageBtn || !nextPageBtn || !lastPageBtn || !pageInfo || !pageJumpInput) {
+                    return;
+                }
+                
+                // 更新按钮状态
+                firstPageBtn.disabled = paginationConfig.currentPage === 1;
+                prevPageBtn.disabled = paginationConfig.currentPage === 1;
+                nextPageBtn.disabled = paginationConfig.currentPage === paginationConfig.totalPages;
+                lastPageBtn.disabled = paginationConfig.currentPage === paginationConfig.totalPages;
+                
+                // 更新页码信息
+                pageInfo.textContent = `第 ${paginationConfig.currentPage} 页 / 共 ${paginationConfig.totalPages} 页`;
+                
+                // 更新跳转输入框
+                pageJumpInput.value = paginationConfig.currentPage;
+                pageJumpInput.max = paginationConfig.totalPages;
+                
+                // 更新调试信息
+                showDebugInfo();
+            }
+
+            // 渲染当前页数据
+            function renderCurrentPage() {
+                if (!resultsList) return;
+                
+                const renderStartTime = performance.now();
+                
+                // 清空现有内容
+                resultsList.innerHTML = '';
+                
+                // 计算当前页的起始和结束索引
+                const startIndex = (paginationConfig.currentPage - 1) * paginationConfig.pageSize;
+                const endIndex = Math.min(startIndex + paginationConfig.pageSize, currentResults.length);
+                
+                // 获取当前页的数据
+                const currentPageData = currentResults.slice(startIndex, endIndex);
+                
+                // 使用文档片段提高性能
+                const fragment = document.createDocumentFragment();
+                
+                // 渲染当前页的每个项目
+                currentPageData.forEach(student => {
+                    const item = createStudentItem(student);
+                    fragment.appendChild(item);
+                });
+                
+                resultsList.appendChild(fragment);
+                
+                // 计算渲染耗时
+                const renderTime = Math.round(performance.now() - renderStartTime);
+                if (renderTimeEl) renderTimeEl.textContent = renderTime;
+                
+                // 滚动到结果列表顶部
+                resultsList.scrollTop = 0;
+            }
+
+            // 分页按钮事件处理
+            function bindPaginationEvents() {
+                if (!firstPageBtn || !prevPageBtn || !nextPageBtn || !lastPageBtn || !pageJumpBtn) {
+                    return;
+                }
+                
+                // 首页
+                firstPageBtn.addEventListener('click', () => {
+                    if (paginationConfig.currentPage !== 1) {
+                        paginationConfig.currentPage = 1;
+                        renderCurrentPage();
+                        updatePaginationControls();
+                    }
+                });
+                
+                // 上一页
+                prevPageBtn.addEventListener('click', () => {
+                    if (paginationConfig.currentPage > 1) {
+                        paginationConfig.currentPage--;
+                        renderCurrentPage();
+                        updatePaginationControls();
+                    }
+                });
+                
+                // 下一页
+                nextPageBtn.addEventListener('click', () => {
+                    if (paginationConfig.currentPage < paginationConfig.totalPages) {
+                        paginationConfig.currentPage++;
+                        renderCurrentPage();
+                        updatePaginationControls();
+                    }
+                });
+                
+                // 末页
+                lastPageBtn.addEventListener('click', () => {
+                    if (paginationConfig.currentPage !== paginationConfig.totalPages) {
+                        paginationConfig.currentPage = paginationConfig.totalPages;
+                        renderCurrentPage();
+                        updatePaginationControls();
+                    }
+                });
+                
+                // 页码跳转
+                pageJumpBtn.addEventListener('click', () => {
+                    let page = parseInt(pageJumpInput.value, 10);
+                    if (isNaN(page) || page < 1 || page > paginationConfig.totalPages) {
+                        pageJumpInput.value = paginationConfig.currentPage;
+                        return;
+                    }
+                    
+                    if (page !== paginationConfig.currentPage) {
+                        paginationConfig.currentPage = page;
+                        renderCurrentPage();
+                        updatePaginationControls();
+                    }
+                });
+                
+                // 回车键快速跳转
+                pageJumpInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        pageJumpBtn.click();
+                    }
+                });
+            }
+
+            // 应用所有筛选条件和搜索
+            async function applyFilters() {
+                // 防止重复提交
+                if (isSearching) return;
+                
+                // 标记为正在搜索
+                isSearching = true;
+                // 显示加载状态
+                if (queryBtn) queryBtn.classList.add('search-loading');
+                searchModule.setLoading(true);
+                
+                try {
+                    // 记录开始时间
+                    const startTime = performance.now();
+                    
+                    // 生成缓存键
+                    const query = searchModule.getQuery();
+                    const cacheKey = `${currentFilters.grade}-${currentFilters.class}-${query}`;
+                    
+                    // 检查缓存
+                    if (filterCache.has(cacheKey)) {
+                        currentResults = filterCache.get(cacheKey);
+                        const filterTime = Math.round(performance.now() - startTime);
+                        if (searchTimeEl) searchTimeEl.textContent = `0 (缓存) | 过滤耗时: ${filterTime}`;
+                    } else {
+                        // 执行筛选
+                        let filtered = [...allStudents]; // 复制原始数据
+                        
+                        // 1. 年级筛选
+                        if (currentFilters.grade !== 'all') {
+                            const targetGrade = parseInt(currentFilters.grade, 10);
+                            const gradeField = `grade${targetGrade}`;
+                            
+                            filtered = filtered.filter(student => student[gradeField] !== undefined);
+                        }
+                        
+                        // 2. 班级筛选
+                        if (currentFilters.class !== 'all') {
+                            const targetClass = parseInt(currentFilters.class, 10);
+                            const targetGrade = currentFilters.grade !== 'all' ? parseInt(currentFilters.grade, 10) : null;
+                            
+                            if (targetGrade) {
+                                const gradeField = `grade${targetGrade}`;
+                                filtered = filtered.filter(student => student[gradeField] === targetClass);
+                            } else {
+                                filtered = filtered.filter(student => 
+                                    student.grade1 === targetClass || 
+                                    student.grade2 === targetClass || 
+                                    student.grade3 === targetClass
+                                );
+                            }
+                        }
+                        
+                        // 3. 搜索筛选
+                        if (query) {
+                            // 移除多余的空格
+                            const cleanQuery = query.replace(/\s+/g, ' ').trim();
+                            
+                            // 对于多词搜索，拆分为多个关键词
+                            const keywords = cleanQuery.split(' ');
+                            
+                            // 多关键词匹配
+                            filtered = filtered.filter(student => {
+                                return keywords.every(keyword => 
+                                    student.searchText.includes(keyword)
+                                );
+                            });
+                        }
+
+                        // 按当前班级（初二）和姓名排序结果
+                        filtered.sort((a, b) => {
+                            if (a.junior2Class !== b.junior2Class) {
+                                return a.junior2Class - b.junior2Class;
+                            }
+                            return a.name.localeCompare(b.name);
+                        });
+                        
+                        // 存入缓存
+                        filterCache.set(cacheKey, filtered);
+                        currentResults = filtered;
+                        
+                        // 计算筛选耗时
+                        const filterTime = Math.round(performance.now() - startTime);
+                        if (searchTimeEl) searchTimeEl.textContent = filterTime;
+                    }
+                    
+                    // 更新统计信息
+                    if (matchCountEl) matchCountEl.textContent = currentResults.length;
+                    
+                    // 计算分页
+                    calculatePagination();
+                    
+                    // 显示结果或空状态
+                    if (currentResults.length === 0) {
+                        if (resultsContainer) resultsContainer.classList.add('hidden');
+                        if (emptyState) emptyState.classList.remove('hidden');
+                    } else {
+                        if (resultsContainer) resultsContainer.classList.remove('hidden');
+                        if (emptyState) emptyState.classList.add('hidden');
+                        
+                        // 渲染当前页
+                        renderCurrentPage();
+                    }
+                    
+                    // 显示调试信息
+                    showDebugInfo();
+                    
+                } catch (error) {
+                    console.error('筛选过程中发生错误:', error);
+                } finally {
+                    // 重置搜索状态
+                    isSearching = false;
+                    if (queryBtn) queryBtn.classList.remove('search-loading');
+                    searchModule.setLoading(false);
+                }
+            }
+
+            // 重置所有筛选条件和搜索
+            function resetAll() {
+                // 清除节流计时器
+                if (searchThrottleTimer) {
+                    clearTimeout(searchThrottleTimer);
+                }
+                
+                // 重置搜索框
+                if (searchInput) {
+                    searchInput.value = '';
+                }
+                
+                // 重置筛选条件
+                currentFilters = {
+                    grade: 'all',
+                    class: 'all'
+                };
+                
+                // 重置分页到第一页
+                paginationConfig.currentPage = 1;
+                
+                // 更新筛选按钮样式
+                gradeBtns.forEach(btn => {
+                    btn.classList.remove('filter-active', 'filter-inactive');
+                    btn.classList.add(btn.dataset.grade === 'all' ? 'filter-active' : 'filter-inactive');
+                });
+                
+                if (classButtons) {
+                    document.querySelectorAll('.class-btn').forEach(btn => {
+                        btn.classList.remove('filter-active', 'filter-inactive');
+                        btn.classList.add(btn.dataset.class === 'all' ? 'filter-active' : 'filter-inactive');
+                    });
+                }
+                
+                // 关闭筛选面板
+                if (filterPanel && filterArrow) {
+                    filterPanel.classList.remove('active');
+                    filterArrow.style.transform = 'rotate(0)';
+                }
+                
+                // 更新筛选按钮文本
+                updateFilterButtonText();
+                
+                // 立即应用重置后的筛选
+                applyFilters();
+            }
+
+            // 绑定事件
+            function bindEvents() {
+                // 绑定筛选按钮事件
+                if (filterBtn) {
+                    filterBtn.addEventListener('click', toggleFilterPanel);
+                }
+
+                // 绑定年级筛选事件
+                gradeBtns.forEach(btn => {
+                    btn.addEventListener('click', handleGradeFilter);
+                });
+
+                // 绑定查询按钮事件
+                if (queryBtn) {
+                    queryBtn.addEventListener('click', () => {
+                        searchModule.triggerSearch();
+                    });
+                }
+
+                // 绑定重置按钮事件
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', resetAll);
+                }
+                
+                // 绑定弹窗关闭事件
+                if (closeModal) closeModal.addEventListener('click', closeDetailModal);
+                if (closeModalBtn) closeModalBtn.addEventListener('click', closeDetailModal);
+                
+                // 点击弹窗背景关闭弹窗
+                if (detailModal) {
+                    detailModal.addEventListener('click', (e) => {
+                        if (e.target === detailModal) {
+                            closeDetailModal();
+                        }
+                    });
+                }
+                
+                // ESC键关闭弹窗
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && detailModal && detailModal.classList.contains('active')) {
+                        closeDetailModal();
+                    }
+                });
+                
+                // 绑定分页事件
+                bindPaginationEvents();
+            }
+
+            // 初始化
+            function init() {
+                // 初始化搜索模块
+                searchModule.init();
+                
+                // 绑定事件
+                bindEvents();
+                
+                // 开始加载数据
+                loadAllClasses();
+            }
+
+            // 启动应用
+            init();
+        }
+    </script>
+
+
+    </body></html>
+    
